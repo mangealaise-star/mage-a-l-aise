@@ -1,0 +1,142 @@
+ <!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Analyse des aliments par IA</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: url('https://images.unsplash.com/photo-1503264116251-35a269479413?auto=format&fit=crop&w=1400&q=80') no-repeat center center fixed;
+      background-size: cover;
+      padding: 20px;
+      color: white;
+    }
+    h1 { 
+      color: #ffffff; 
+      text-shadow: 2px 2px 4px #000000;
+    }
+    .box {
+      background: rgba(0, 128, 0, 0.7);
+      padding: 20px;
+      border-radius: 15px;
+      max-width: 400px;
+      margin: auto;
+      box-shadow: 0 0 10px #000000;
+    }
+    img { 
+      max-width: 100%; 
+      margin-top: 15px; 
+      border-radius: 10px; 
+      display: block; 
+      margin:auto; 
+      border: 2px solid #ffffff;
+    }
+    button {
+      margin-top: 15px;
+      padding: 10px 20px;
+      background: #ffffff;
+      color: #006400;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #c8facc;
+    }
+    #result { 
+      margin-top: 15px; 
+      font-weight: bold; 
+      font-size: 18px;
+      text-shadow: 1px 1px 2px #000000;
+    }
+    .warning {
+      color: yellow;
+      font-weight: bold;
+      text-shadow: 1px 1px 2px #000000;
+      margin-bottom: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🍎 Analyse des aliments par IA</h1>
+
+  <!-- تحذير المستخدم -->
+  <p class="warning">
+    ⚠️ Remarque : L'IA n'est pas précise à 100%. Les résultats sont indicatifs.<br>
+    ⚠️ ملاحظة: الذكاء الاصطناعي ليس دقيقًا بنسبة 100%. النتائج للإشارة فقط.
+  </p>
+
+  <div class="box">
+    <input type="file" accept="image/*" id="imageInput">
+    <img id="preview">
+    <button onclick="predict()">Analyser l’image</button>
+    <div id="result"></div>
+  </div>
+
+  <!-- مكتبات TensorFlow و Teachable Machine -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+
+  <script>
+    // رابط نموذج Teachable Machine الخاص بك
+    const URL = "https://teachablemachine.withgoogle.com/models/b_MwE3rj8/";
+
+    let model, labelContainer;
+    const imageInput = document.getElementById("imageInput");
+    const preview = document.getElementById("preview");
+    labelContainer = document.getElementById("result");
+
+    // تحميل النموذج عند فتح الصفحة
+    async function init() {
+      model = await tmImage.load(URL + "model.json", URL + "metadata.json");
+    }
+
+    // عرض الصورة المرفوعة
+    imageInput.addEventListener("change", function() {
+      const file = imageInput.files[0];
+      if(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          preview.src = e.target.result;
+        }
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // تحليل الصورة وعرض النتائج
+    async function predict() {
+      if(!preview.src) { 
+        alert("Veuillez choisir une image d’abord"); 
+        return; 
+      }
+      labelContainer.innerHTML = "Analyse en cours... ⏳";
+      const prediction = await model.predict(preview);
+      labelContainer.innerHTML = "";
+
+      // الفئات الثابتة
+      const categories = ["Naturelle", "Artificielle", "Comestible", "Non comestible"];
+
+      // عرض النسب المئوية لكل فئة
+      for(let i=0; i<categories.length; i++) {
+        let prob = prediction[i] ? Math.round(prediction[i].probability * 100) : 0;
+        let color = (categories[i] === "Naturelle" || categories[i] === "Comestible") ? "lime" : "red";
+        labelContainer.innerHTML += `<span style="color:${color}">${categories[i]}: ${prob}%</span><br>`;
+      }
+
+      // إعادة التحذير أسفل النتائج
+      labelContainer.innerHTML += `<br><span style="color:orange; font-weight:bold;">
+      ⚠️ Remarque : L'IA n'est pas précise à 100%. Les résultats sont indicatifs.<br>
+      ⚠️ ملاحظة: الذكاء الاصطناعي ليس دقيقًا بنسبة 100%. النتائج للإشارة فقط.
+      </span>`;
+    }
+
+    init(); // تحميل النموذج عند فتح الصفحة
+  </script>
+
+</body>
+</html>
+
+
